@@ -34,7 +34,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: menil/pr-code-review-action/.github/workflows/implement.yml@e221ab244b89b41b39abf18d9d37fa4ecdc6c825 # v1.8.0
+    uses: menil/pr-code-review-action/.github/workflows/implement.yml@142e3cb39fba59f6f2dd655178d4e5a888ed8b57 # v1.10.0
     with:
       agent_auto: ${{ vars.AGENT_AUTO }}
       daily_cap: ${{ vars.AGENT_DAILY_CAP }}

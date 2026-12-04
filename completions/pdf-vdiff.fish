@@ -3,9 +3,8 @@ complete -c pdf-vdiff -l theme -d 'Color palette theme (intellij, github, classi
 github\t'Clean GitHub-style split diff colors'
 classic\t'Traditional vibrant red/green diff colors'
 high-contrast\t'High-contrast palette for maximum visual accessibility'"
-complete -c pdf-vdiff -l granularity -d 'Diff granularity mode (word, line, character)' -r -f -a "word\t'Diff by word tokens (Default)'
-line\t'Diff by full lines'
-character\t'Diff by individual characters/glyphs'"
+complete -c pdf-vdiff -l granularity -d 'Diff granularity mode (word, line)' -r -f -a "word\t'Diff by word tokens (Default)'
+line\t'Diff by full lines'"
 complete -c pdf-vdiff -l gutter-width -d 'Spacing in points between left and right pages' -r
 complete -c pdf-vdiff -l max-pages -d 'Maximum page count threshold to prevent unbounded processing' -r
 complete -c pdf-vdiff -l generate-completions -d 'Generate shell completion script to stdout (bash, zsh, fish, elvish, powershell)' -r -f -a "bash\t''

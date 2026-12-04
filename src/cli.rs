@@ -45,7 +45,7 @@ pub struct CliArgs {
     #[arg(long = "theme", value_enum, default_value_t = ThemeKind::IntelliJ)]
     pub theme: ThemeKind,
 
-    /// Diff granularity mode (word, line, character)
+    /// Diff granularity mode (word, line)
     #[arg(long = "granularity", value_enum, default_value_t = DiffGranularity::Word)]
     pub granularity: DiffGranularity,
 

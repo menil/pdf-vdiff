@@ -15,8 +15,8 @@
 - Diff using a specific color theme (e.g. github, intellij, classic, high-contrast):
   pdf-vdiff {{path/to/base.pdf}} {{path/to/tailored.pdf}} --theme {{github}}
 
-- Adjust diff granularity to line or character level:
-  pdf-vdiff {{path/to/base.pdf}} {{path/to/tailored.pdf}} --granularity {{line|character|word}}
+- Adjust diff granularity to line or word level:
+  pdf-vdiff {{path/to/base.pdf}} {{path/to/tailored.pdf}} --granularity {{line|word}}
 
 - Force overwrite an existing output file:
   pdf-vdiff {{path/to/base.pdf}} {{path/to/tailored.pdf}} -f -o {{path/to/diff.pdf}}

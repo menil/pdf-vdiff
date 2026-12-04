@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/menil/pdf-vdiff/compare/pdf-vdiff-v0.1.7...pdf-vdiff-v0.1.8) (2026-12-04)
+
+
+### Bug Fixes
+
+* remove the unimplemented character granularity option ([540fbb4](https://github.com/menil/pdf-vdiff/commit/540fbb43bc5f54a81ecf1acf3ebe85560fdfc505)), closes [#62](https://github.com/menil/pdf-vdiff/issues/62)
+
 ## [0.1.7](https://github.com/menil/pdf-vdiff/compare/pdf-vdiff-v0.1.6...pdf-vdiff-v0.1.7) (2026-11-24)
 
 

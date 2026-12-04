@@ -39,7 +39,7 @@ pdf-vdiff [OPTIONS] <BASE_PDF> <TAILORED_PDF>
 | `-f, --force` | `bool` | `false` | Overwrite destination output file if it already exists. |
 | `--open` | `bool` | `false` | Automatically open the generated diff in the system default PDF viewer (e.g. macOS Preview). Non-fatal on headless CI. |
 | `--theme <THEME>` | `Enum` | `intellij` | Color palette (`intellij`, `github`, `classic`, `high-contrast`). |
-| `--granularity <MODE>` | `Enum` | `word` | Diff granularity (`word`, `line`, `character`). |
+| `--granularity <MODE>` | `Enum` | `word` | Diff granularity (`word`, `line`). |
 | `--gutter-width <PT>` | `f32` | `24.0` | Spacing in points between left and right pages. |
 | `--no-header` | `bool` | `false` | Suppress the top header/metadata banner (`HeaderHeight = 0.0 pt`). |
 | `--max-pages <NUM>` | `usize` | `250` | Maximum page count threshold to prevent unbounded processing. |
@@ -261,7 +261,7 @@ pub enum PdfVdiffError {
 ### 4.5 Token-Stream Diff Engine & Highlight Box Unioning
 
 1. **Scope**: Diffing is performed per page-pair $(P_{base}[i], P_{tailored}[i])$ for $i \in 0 .. \max(N_{base}, N_{tailored})$. If $i \ge N_{base}$, the Base token slice is empty (`&[]`), marking all tokens on Tailored page $i$ as `Insert`.
-2. **Token-Stream Sequence Matching (`word` / `character` mode)**:
+2. **Token-Stream Sequence Matching (`word` mode)**:
    - Tokens in natural visual reading order are compared directly across the page stream using Myers sequence diffing.
    - Text that wraps or shifts across visual line boundaries due to insertions/deletions on preceding lines is recognized as identical (`DiffOp::Equal`) and produces zero highlight rectangles (reflow invariance).
    - Only genuinely inserted tokens (on tailored page) and deleted tokens (on base page) receive highlight rectangles.

@@ -13,8 +13,6 @@ pub enum DiffGranularity {
     Word,
     /// Diff by full lines.
     Line,
-    /// Diff by individual characters/glyphs.
-    Character,
 }
 
 /// Diff result for a single side-by-side page pair.
@@ -140,9 +138,7 @@ pub fn diff_page_pair(
     // Token-stream diffing
     match granularity {
         DiffGranularity::Line => diff_by_lines_only(page_index, base_tokens, tailored_tokens),
-        DiffGranularity::Word | DiffGranularity::Character => {
-            diff_token_stream(page_index, base_tokens, tailored_tokens)
-        }
+        DiffGranularity::Word => diff_token_stream(page_index, base_tokens, tailored_tokens),
     }
 }
 
@@ -535,17 +531,9 @@ mod tests {
     }
 
     #[test]
-    fn test_character_granularity_diff() {
-        let b1 = make_token("Rust", 50.0, 750.0, 100.0, 762.0, 0);
-        let t1 = make_token("Rest", 50.0, 750.0, 100.0, 762.0, 0);
-
-        let base_page = PageText::new(vec![b1], 612.0, 792.0, 0);
-        let tailored_page = PageText::new(vec![t1], 612.0, 792.0, 0);
-
-        let res = diff_documents(&[base_page], &[tailored_page], DiffGranularity::Character);
-        assert!(res.has_differences);
-        assert!(!res.pages[0].base_highlights.is_empty());
-        assert!(!res.pages[0].tailored_highlights.is_empty());
+    fn test_character_granularity_is_rejected() {
+        assert!(DiffGranularity::from_str("character", true).is_err());
+        assert_eq!(DiffGranularity::value_variants().len(), 2);
     }
 
     #[test]

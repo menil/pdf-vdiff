@@ -21,9 +21,8 @@ _pdf-vdiff() {
 github\:"Clean GitHub-style split diff colors"
 classic\:"Traditional vibrant red/green diff colors"
 high-contrast\:"High-contrast palette for maximum visual accessibility"))' \
-'--granularity=[Diff granularity mode (word, line, character)]:GRANULARITY:((word\:"Diff by word tokens (Default)"
-line\:"Diff by full lines"
-character\:"Diff by individual characters/glyphs"))' \
+'--granularity=[Diff granularity mode (word, line)]:GRANULARITY:((word\:"Diff by word tokens (Default)"
+line\:"Diff by full lines"))' \
 '--gutter-width=[Spacing in points between left and right pages]:GUTTER_WIDTH:_default' \
 '--max-pages=[Maximum page count threshold to prevent unbounded processing]:MAX_PAGES:_default' \
 '--generate-completions=[Generate shell completion script to stdout (bash, zsh, fish, elvish, powershell)]:SHELL:(bash elvish fish powershell zsh)' \

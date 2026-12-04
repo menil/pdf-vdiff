@@ -183,7 +183,7 @@ fn test_integration_theme_and_granularity_variants() {
     let out_dir = tempfile::tempdir().expect("tempdir");
 
     for theme in &["intellij", "github", "classic", "high-contrast"] {
-        for gran in &["word", "line", "character"] {
+        for gran in &["word", "line"] {
             let out = out_dir.path().join(format!("diff_{}_{}.pdf", theme, gran));
             let mut cmd = Command::cargo_bin("pdf-vdiff").unwrap();
             cmd.arg(&base)

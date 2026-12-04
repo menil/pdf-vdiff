@@ -21,7 +21,7 @@ set edit:completion:arg-completer[pdf-vdiff] = {|@words|
             cand -o 'Target output PDF file path [default: <base_stem>_vs_<tailored_stem>_diff.pdf]'
             cand --output 'Target output PDF file path [default: <base_stem>_vs_<tailored_stem>_diff.pdf]'
             cand --theme 'Color palette theme (intellij, github, classic, high-contrast)'
-            cand --granularity 'Diff granularity mode (word, line, character)'
+            cand --granularity 'Diff granularity mode (word, line)'
             cand --gutter-width 'Spacing in points between left and right pages'
             cand --max-pages 'Maximum page count threshold to prevent unbounded processing'
             cand --generate-completions 'Generate shell completion script to stdout (bash, zsh, fish, elvish, powershell)'

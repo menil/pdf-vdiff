@@ -42,7 +42,7 @@ _pdf__vdiff() {
                     return 0
                     ;;
                 --granularity)
-                    COMPREPLY=($(compgen -W "word line character" -- "${cur}"))
+                    COMPREPLY=($(compgen -W "word line" -- "${cur}"))
                     return 0
                     ;;
                 --gutter-width)

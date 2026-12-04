@@ -437,7 +437,7 @@ mod tests {
             force: true,
             open: false,
             theme: ThemeKind::HighContrast,
-            granularity: pdf_vdiff::diff::DiffGranularity::Character,
+            granularity: pdf_vdiff::diff::DiffGranularity::Line,
             gutter_width: 24.0,
             no_header: false,
             max_pages: 250,

@@ -18,7 +18,7 @@ A fast, standalone CLI tool for side-by-side visual PDF diffing, designed primar
 
 - 📄 **100% Vector Fidelity**: Embeds native PDF page objects directly—no lossy rasterization or blurry text.
 - 🔍 **Full Text Searchability**: Diff output maintains searchable and selectable text layers.
-- 🧠 **Intelligent Hierarchical Diffing**: Extracts text tokens with exact bounding boxes via PDFium, clusters lines and columns spatially, and computes Myers sequence diffs at word, line, or character granularity.
+- 🧠 **Intelligent Hierarchical Diffing**: Extracts text tokens with exact bounding boxes via PDFium, clusters lines and columns spatially, and computes Myers sequence diffs at word or line granularity.
 - 🎨 **Multiple Color Themes**: Choose between `intellij` (default), `github`, `classic`, and `high-contrast` palettes.
 - ⚡ **Zero-Friction CLI**: Automatically opens output in your system default PDF viewer (`--open`), supports custom gutter widths, optional header banners, and structured exit codes.
 - 🛡️ **Hardened Ingestion**: Pre-flight dimension and page count validation, with PDFium V8 script execution explicitly disabled for security.

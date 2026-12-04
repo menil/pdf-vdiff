@@ -41,7 +41,9 @@ fn token_matches_line(line: &LineCluster, t: &TextToken, baseline_tolerance: f32
     }
     // Check baseline proximity and vertical overlap for punctuation / sub-height glyphs
     let same_baseline = (line.y0 - t.bounds.y0).abs() <= baseline_tolerance * 1.5;
-    let overlaps = t.bounds.y0 <= line.y1 && t.bounds.y1 >= line.y0;
+    let overlaps = t.bounds.height() <= MIN_BASELINE_GLYPH_HEIGHT
+        && t.bounds.y0 <= line.y1
+        && t.bounds.y1 >= line.y0;
     same_baseline || overlaps
 }
 
@@ -341,6 +343,37 @@ mod tests {
 
         assert_eq!(tokens[3].text, "Right-2");
         assert_eq!(tokens[3].column_index, 1);
+    }
+
+    #[test]
+    fn test_tight_leading_lines_stay_separate() {
+        // Full-height glyph boxes of adjacent lines overlap by 2pt (12pt tall, 10pt leading)
+        let mut tokens = vec![
+            TextToken::new(
+                "Upper".to_string(),
+                "Upper".to_string(),
+                Rect::new(50.0, 750.0, 90.0, 762.0),
+                0,
+                0,
+                0,
+                true,
+            ),
+            TextToken::new(
+                "Lower".to_string(),
+                "Lower".to_string(),
+                Rect::new(50.0, 740.0, 90.0, 752.0),
+                0,
+                0,
+                0,
+                true,
+            ),
+        ];
+
+        cluster_tokens_default(&mut tokens);
+
+        assert_eq!(tokens[0].text, "Upper");
+        assert_eq!(tokens[1].text, "Lower");
+        assert_ne!(tokens[0].line_index, tokens[1].line_index);
     }
 
     #[test]

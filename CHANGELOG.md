@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/menil/pdf-vdiff/compare/pdf-vdiff-v0.1.8...pdf-vdiff-v0.1.9) (2026-12-12)
+
+
+### Bug Fixes
+
+* stop tightly leaded lines merging into one cluster ([6db49f5](https://github.com/menil/pdf-vdiff/commit/6db49f58dbf3badce52e0c0ec87939ad845ffe5a)), closes [#66](https://github.com/menil/pdf-vdiff/issues/66)
+
 ## [0.1.8](https://github.com/menil/pdf-vdiff/compare/pdf-vdiff-v0.1.7...pdf-vdiff-v0.1.8) (2026-12-04)
 
 

@@ -28,6 +28,11 @@ pub const DEFAULT_BASELINE_TOLERANCE: f32 = 2.0;
 /// proximity and vertical overlap to avoid pulling down the line center.
 pub const MIN_BASELINE_GLYPH_HEIGHT: f32 = 4.0;
 
+/// Share of the shorter box's height that must overlap for a full-height token to join a line.
+/// Tightly leaded neighbors only touch at descenders and ascenders, well under this share,
+/// while superscripts and words of uneven height on one baseline are well over it.
+pub const MIN_LINE_OVERLAP_RATIO: f32 = 0.5;
+
 /// Full RGBA color palette definition for rendering visual diffs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DiffTheme {

@@ -79,6 +79,28 @@ fn create_and_save_fixture<'a, F>(
         .unwrap_or_else(|e| panic!("failed to save {filename}: {e}"));
 }
 
+/// Writes a one-page fixture just large enough for `lines` of 12pt text on a 10pt leading.
+fn create_and_save_small_fixture(dir: &Path, filename: &str, pdfium: &Pdfium, lines: &[&str]) {
+    let mut doc = pdfium.create_new_pdf().expect("create new pdf");
+    let helvetica = doc.fonts_mut().helvetica();
+    let mut page = doc
+        .pages_mut()
+        .create_page_at_end(PdfPagePaperSize::Custom(
+            PdfPoints::new(300.0),
+            PdfPoints::new(100.0),
+        ))
+        .expect("create page");
+
+    for (index, text) in lines.iter().enumerate() {
+        let y = 70.0 - 10.0 * index as f32;
+        add_text(&mut page, &doc, helvetica, text, 24.0, y, 12.0);
+    }
+    drop(page);
+
+    doc.save_to_file(&dir.join(filename))
+        .unwrap_or_else(|e| panic!("failed to save {filename}: {e}"));
+}
+
 /// Generates all standard synthetic test fixtures into the specified target directory.
 ///
 /// Fixtures generated:
@@ -397,6 +419,78 @@ pub fn generate_all_fixtures_to_dir(dir: &Path) {
             Some(PdfColor::new(200, 200, 200, 255)),
         );
     });
+
+    // 6. Tight Leading Base and Target: 12pt text on a 10pt leading, so descenders of one
+    // line reach into the ascenders of the next. The page is small so that the text is
+    // readable when the whole diff is on screen.
+    for (filename, verb) in [
+        ("tight_leading_base.pdf", "hiked"),
+        ("tight_leading_target.pdf", "stayed"),
+    ] {
+        let third = format!("Holly {verb} by the big lake");
+        create_and_save_small_fixture(
+            dir,
+            filename,
+            pdfium,
+            &[
+                "Judy typed a long daily log",
+                "Kelly jogged by the old dock",
+                &third,
+                "Billy kept the dry kindling",
+                "Molly hugged the baby goat",
+            ],
+        );
+    }
+
+    // 7. Tight Quotes Base and Target: lines on the same tight leading that open with a
+    // small mark, which reaches into the line above.
+    for (filename, verb) in [
+        ("tight_quotes_base.pdf", "hiked"),
+        ("tight_quotes_target.pdf", "stayed"),
+    ] {
+        let third = format!("\"Holly {verb} by the big lake\"");
+        create_and_save_small_fixture(
+            dir,
+            filename,
+            pdfium,
+            &[
+                "Judy typed a long daily log",
+                "\"Kelly jogged by the old dock\"",
+                &third,
+                "*Billy kept the dry kindling",
+                "*Molly hugged the baby goat",
+            ],
+        );
+    }
+
+    // 8. Mixed Glyph Heights Base and Target: well separated lines whose words differ in
+    // ascenders, descenders and size, so their tight boxes do not share a bottom or a center.
+    for (filename, company) in [
+        ("mixed_heights.pdf", "Shipped"),
+        ("mixed_heights_target.pdf", "Snipped"),
+    ] {
+        create_and_save_fixture(dir, filename, pdfium, 1, |_, page, doc, font| {
+            let last = format!("{company} the 1");
+            add_text(page, doc, font, "Tall gypsy", 72.0, 720.0, 12.0);
+            add_text(page, doc, font, "Staff Engineering", 72.0, 660.0, 24.0);
+            add_text(page, doc, font, "on a new role", 72.0, 600.0, 18.0);
+            add_text(page, doc, font, &last, 72.0, 540.0, 12.0);
+            add_text(page, doc, font, "st", 145.0, 545.0, 7.0);
+        });
+    }
+
+    // 9. Large Punctuation Base and Target: at this size commas and periods are taller
+    // than the sub-height threshold and hang below words that have no descenders.
+    for (filename, verb) in [
+        ("large_punctuation_base.pdf", "left"),
+        ("large_punctuation_target.pdf", "came"),
+    ] {
+        create_and_save_fixture(dir, filename, pdfium, 1, |_, page, doc, font| {
+            let first = format!("We {verb}, then rested.");
+            add_text(page, doc, font, &first, 72.0, 720.0, 24.0);
+            add_text(page, doc, font, "All is well, for now.", 72.0, 690.0, 24.0);
+        });
+    }
 }
 
 /// Generates all standard synthetic fixtures directly into `tests/fixtures/`.
@@ -421,6 +515,14 @@ fn test_generate_fixtures_and_verify_sizes() {
         "page_mismatch_base.pdf",
         "page_mismatch_target.pdf",
         "no_text_image.pdf",
+        "tight_leading_base.pdf",
+        "tight_leading_target.pdf",
+        "mixed_heights.pdf",
+        "mixed_heights_target.pdf",
+        "tight_quotes_base.pdf",
+        "tight_quotes_target.pdf",
+        "large_punctuation_base.pdf",
+        "large_punctuation_target.pdf",
     ];
 
     for file in &expected_files {

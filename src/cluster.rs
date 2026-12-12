@@ -1,8 +1,10 @@
 //! Unicode normalization, spatial column clustering, and reading-order reconstruction.
 
 use crate::model::TextToken;
+use crate::pdf::extract::is_punctuation;
 use crate::theme::{
     DEFAULT_BASELINE_TOLERANCE, DEFAULT_COLUMN_GUTTER_THRESHOLD, MIN_BASELINE_GLYPH_HEIGHT,
+    MIN_LINE_OVERLAP_RATIO,
 };
 use unicode_normalization::UnicodeNormalization;
 
@@ -39,10 +41,33 @@ fn token_matches_line(line: &LineCluster, t: &TextToken, baseline_tolerance: f32
     if (line.y_center - y_center).abs() <= baseline_tolerance {
         return true;
     }
-    // Check baseline proximity and vertical overlap for punctuation / sub-height glyphs
     let same_baseline = (line.y0 - t.bounds.y0).abs() <= baseline_tolerance * 1.5;
-    let overlaps = t.bounds.y0 <= line.y1 && t.bounds.y1 >= line.y0;
-    same_baseline || overlaps
+    same_baseline || overlaps_line(line, t)
+}
+
+/// True for glyphs that sit anywhere within a line rather than spanning it. Height alone
+/// is not enough, since commas and quotation marks in large text exceed the threshold.
+#[inline]
+fn is_mark(t: &TextToken) -> bool {
+    t.bounds.height() <= MIN_BASELINE_GLYPH_HEIGHT || t.text.chars().all(is_punctuation)
+}
+
+#[inline]
+fn vertical_overlap(line: &LineCluster, t: &TextToken) -> f32 {
+    line.y1.min(t.bounds.y1) - line.y0.max(t.bounds.y0)
+}
+
+/// Punctuation and other sub-height glyphs join on any contact, since they sit anywhere
+/// within a line. Words need a substantial overlap, so that adjacent lines
+/// whose descenders and ascenders touch stay separate.
+#[inline]
+fn overlaps_line(line: &LineCluster, t: &TextToken) -> bool {
+    let overlap = vertical_overlap(line, t);
+    if is_mark(t) {
+        return overlap >= 0.0;
+    }
+    let shorter_height = (line.y1 - line.y0).min(t.bounds.height());
+    overlap >= shorter_height * MIN_LINE_OVERLAP_RATIO
 }
 
 /// Clusters and sorts text tokens on a page into natural visual reading order.
@@ -165,51 +190,68 @@ fn detect_columns(tokens: &[TextToken], gutter_threshold: f32) -> Vec<usize> {
 }
 
 /// Groups tokens within a single column into visual lines based on vertical baseline center proximity.
+///
+/// Words are placed first, so that every line exists before punctuation marks pick one. A quotation mark would otherwise be read ahead of its own line and join the
+/// line above, whose descenders it reaches.
 fn cluster_column_lines(
     tokens: &[TextToken],
     col_token_indices: &[usize],
     baseline_tolerance: f32,
 ) -> Vec<LineCluster> {
+    let (marks, words): (Vec<usize>, Vec<usize>) = col_token_indices
+        .iter()
+        .copied()
+        .partition(|&idx| is_mark(&tokens[idx]));
     let mut lines: Vec<LineCluster> = Vec::new();
 
-    for &token_idx in col_token_indices {
+    for token_idx in words {
         let t = &tokens[token_idx];
-        let y_center = (t.bounds.y0 + t.bounds.y1) / 2.0;
+        // Check the most recently created line first (fast path for reading-order runs)
+        let matching_line = lines
+            .iter()
+            .rposition(|line| token_matches_line(line, t, baseline_tolerance));
+        add_to_line(&mut lines, matching_line, t, token_idx);
+    }
 
-        // Check the most recently modified line first (fast path for reading-order runs)
-        let matching_line = if let Some(last) = lines.last_mut() {
-            if token_matches_line(last, t, baseline_tolerance) {
-                Some(last)
-            } else {
-                lines
-                    .iter_mut()
-                    .rev()
-                    .skip(1)
-                    .find(|line| token_matches_line(line, t, baseline_tolerance))
-            }
-        } else {
-            None
-        };
-
-        if let Some(line) = matching_line {
-            line.tokens.push(token_idx);
-            line.y0 = line.y0.min(t.bounds.y0);
-            line.y1 = line.y1.max(t.bounds.y1);
-            if t.bounds.height() > MIN_BASELINE_GLYPH_HEIGHT {
-                let count = line.tokens.len() as f32;
-                line.y_center = ((line.y_center * (count - 1.0)) + y_center) / count;
-            }
-        } else {
-            lines.push(LineCluster {
-                y_center,
-                y0: t.bounds.y0,
-                y1: t.bounds.y1,
-                tokens: vec![token_idx],
+    for token_idx in marks {
+        let t = &tokens[token_idx];
+        // A small mark can touch two lines, so it joins the one it overlaps most
+        let matching_line = (0..lines.len())
+            .filter(|&i| token_matches_line(&lines[i], t, baseline_tolerance))
+            .max_by(|&i, &j| {
+                vertical_overlap(&lines[i], t).total_cmp(&vertical_overlap(&lines[j], t))
             });
-        }
+        add_to_line(&mut lines, matching_line, t, token_idx);
     }
 
     lines
+}
+
+/// Appends a token to the line at `matching_line`, or starts a new line with it.
+fn add_to_line(
+    lines: &mut Vec<LineCluster>,
+    matching_line: Option<usize>,
+    t: &TextToken,
+    token_idx: usize,
+) {
+    let y_center = (t.bounds.y0 + t.bounds.y1) / 2.0;
+    let Some(line) = matching_line.map(|i| &mut lines[i]) else {
+        lines.push(LineCluster {
+            y_center,
+            y0: t.bounds.y0,
+            y1: t.bounds.y1,
+            tokens: vec![token_idx],
+        });
+        return;
+    };
+
+    line.tokens.push(token_idx);
+    line.y0 = line.y0.min(t.bounds.y0);
+    line.y1 = line.y1.max(t.bounds.y1);
+    if !is_mark(t) {
+        let count = line.tokens.len() as f32;
+        line.y_center = ((line.y_center * (count - 1.0)) + y_center) / count;
+    }
 }
 
 /// Convenience function to cluster tokens with default thresholds.
@@ -341,6 +383,72 @@ mod tests {
 
         assert_eq!(tokens[3].text, "Right-2");
         assert_eq!(tokens[3].column_index, 1);
+    }
+
+    #[test]
+    fn test_tight_leading_lines_stay_separate() {
+        // Full-height glyph boxes of adjacent lines overlap by 2pt (12pt tall, 10pt leading)
+        let mut tokens = vec![
+            TextToken::new(
+                "Upper".to_string(),
+                "Upper".to_string(),
+                Rect::new(50.0, 750.0, 90.0, 762.0),
+                0,
+                0,
+                0,
+                true,
+            ),
+            TextToken::new(
+                "Lower".to_string(),
+                "Lower".to_string(),
+                Rect::new(50.0, 740.0, 90.0, 752.0),
+                0,
+                0,
+                0,
+                true,
+            ),
+        ];
+
+        cluster_tokens_default(&mut tokens);
+
+        assert_eq!(tokens[0].text, "Upper");
+        assert_eq!(tokens[1].text, "Lower");
+        assert_ne!(tokens[0].line_index, tokens[1].line_index);
+    }
+
+    #[test]
+    fn test_sub_height_threshold_boundary() {
+        // Both tokens touch the top of the word by 1pt, far less than half their height.
+        // Only a glyph no taller than MIN_BASELINE_GLYPH_HEIGHT may join on that alone.
+        let token = |text: &str, x0: f32, y0: f32, height: f32| {
+            TextToken::new(
+                text.to_string(),
+                text.to_string(),
+                Rect::new(x0, y0, x0 + 10.0, y0 + height),
+                0,
+                0,
+                0,
+                true,
+            )
+        };
+
+        for (height, joins) in [
+            (MIN_BASELINE_GLYPH_HEIGHT, true),
+            (MIN_BASELINE_GLYPH_HEIGHT + 0.1, false),
+        ] {
+            let mut tokens = vec![
+                token("word", 50.0, 0.0, 12.0),
+                token("x", 62.0, 11.0, height),
+            ];
+
+            cluster_tokens_default(&mut tokens);
+
+            assert_eq!(
+                tokens[0].line_index == tokens[1].line_index,
+                joins,
+                "height {height}"
+            );
+        }
     }
 
     #[test]
